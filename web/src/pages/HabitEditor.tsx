@@ -53,13 +53,21 @@ export function HabitEditor() {
   const backTo = existing ? `/habits/${existing.id}` : '/';
 
   function chooseScheduleType(next: ScheduleType) {
-    if (next === scheduleType) return;
+    const previous = scheduleType;
+    // Always apply the choice. Re-selecting the current option should not be a
+    // dead end if the selected state and the visible chip drift apart.
     setScheduleType(next);
-    if (next === 'weekdays') return;
-    setTargetCount((current) => {
-      if (scheduleType === 'weekdays') return DEFAULT_TARGET[next];
-      return Math.min(Math.max(1, current), maxTarget(next));
-    });
+    if (next !== previous && next !== 'weekdays') {
+      setTargetCount((current) => {
+        if (previous === 'weekdays') return DEFAULT_TARGET[next];
+        return Math.min(Math.max(1, current), maxTarget(next));
+      });
+    }
+    // Clicking "Specific days" should always leave the habit usable, even if
+    // the day buttons were all turned off earlier.
+    if (next === 'weekdays') {
+      setWeekdays((current) => (current.length > 0 ? current : [...ALL_WEEKDAYS]));
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -195,7 +203,8 @@ export function HabitEditor() {
                 key={option.value}
                 type="button"
                 className="chip"
-                aria-pressed={scheduleType === option.value}
+                role="radio"
+                aria-checked={scheduleType === option.value}
                 onClick={() => chooseScheduleType(option.value)}
               >
                 {option.label}

@@ -686,7 +686,8 @@ a {
   border-color: var(--line-strong);
 }
 
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'] {
   background: rgba(110, 231, 168, 0.14);
   border-color: rgba(110, 231, 168, 0.45);
   color: var(--accent-strong);

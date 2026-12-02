@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -97,15 +100,21 @@ fun HabitEditorScreen(
     val error = localError ?: state.error
 
     fun chooseScheduleType(next: ScheduleType) {
-        if (next == scheduleType) return
         val previous = scheduleType
+        // Always apply the choice. Re-selecting the current option should not be
+        // a dead end if the stored value and the visible chip drift apart.
         scheduleTypeValue = next.storedValue
-        if (next.isFlexible) {
+        if (next != previous && next.isFlexible) {
             targetCount = if (previous.isFlexible) {
                 targetCount.coerceIn(1, next.maxTarget())
             } else {
                 ScheduleType.defaultTarget(next)
             }
+        }
+        // Re-selecting "Specific days" should always leave the habit usable,
+        // even if every day was turned off earlier.
+        if (next == ScheduleType.WEEKDAYS && selected.isEmpty()) {
+            mask = ALL_DAYS_MASK
         }
     }
 
@@ -317,7 +326,6 @@ private fun RecurrenceChips(
         ScheduleType.choices.forEach { type ->
             val on = type == selected
             Surface(
-                onClick = { onSelect(type) },
                 shape = RoundedCornerShape(50),
                 color = if (on) {
                     AppColors.Accent.copy(alpha = 0.14f)
@@ -328,7 +336,14 @@ private fun RecurrenceChips(
                     1.dp,
                     if (on) AppColors.Accent.copy(alpha = 0.45f) else AppColors.Line,
                 ),
-                modifier = Modifier.height(38.dp),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .height(38.dp)
+                    .selectable(
+                        selected = on,
+                        onClick = { onSelect(type) },
+                        role = Role.RadioButton,
+                    ),
             ) {
                 Box(
                     Modifier
